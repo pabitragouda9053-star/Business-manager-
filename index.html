@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAA TARINI Business Manager</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--text:#172033;--muted:#6b7280;--primary:#1769e0;--green:#12966b;--red:#d64545;--border:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#123b82,#1769e0);color:#fff;padding:22px 18px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.85}
+.container{max-width:1200px;margin:auto;padding:18px}
+.nav{display:flex;gap:8px;overflow:auto;margin-bottom:18px}.nav button{border:0;background:#fff;padding:11px 16px;border-radius:10px;cursor:pointer;font-weight:700;color:#374151;white-space:nowrap}.nav button.active{background:var(--primary);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--border);border-radius:15px;padding:17px;box-shadow:0 2px 8px #1720330b}.kpi .label{color:var(--muted);font-size:13px}.kpi .value{font-size:25px;font-weight:800;margin-top:7px}.green{color:var(--green)}.red{color:var(--red)}
+.two{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-top:14px}
+.section{display:none}.section.active{display:block}
+h2{font-size:18px;margin:4px 0 14px}h3{font-size:15px;margin:0 0 10px}
+form{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}input,select{width:100%;padding:11px;border:1px solid #d7dbe3;border-radius:9px;background:#fff;font-size:14px}button.primary{background:var(--primary);color:#fff;border:0;padding:11px 15px;border-radius:9px;font-weight:700;cursor:pointer}button.danger{background:#fee2e2;color:#991b1b;border:0;padding:7px 10px;border-radius:7px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px 7px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-size:12px}
+.chart{height:260px;display:flex;align-items:flex-end;gap:10px;padding:20px 8px 8px;border-bottom:1px solid var(--border)}.barwrap{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.bar{width:65%;min-height:3px;border-radius:7px 7px 0 0;background:linear-gradient(#4b8df8,#1769e0)}.barlabel{font-size:10px;color:var(--muted)}.barvalue{font-size:10px;font-weight:700}
+.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);margin-top:10px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}form{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.container{padding:12px}.grid{grid-template-columns:1fr 1fr}.kpi .value{font-size:20px}form{grid-template-columns:1fr}.card{padding:13px}table{font-size:12px}}
+</style>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1769e0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(console.error));
+}
+</script>
+</head>
+<body>
+<header><h1>MAA TARINI Business Manager</h1><p>Sales • Raw Materials • Expenses • Profit • Growth</p></header>
+<div class="container">
+<div class="nav">
+<button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
+<button onclick="showTab('sales',this)">Sales</button>
+<button onclick="showTab('purchases',this)">Raw Material</button>
+<button onclick="showTab('expenses',this)">Expenses</button>
+<button onclick="showTab('reports',this)">Reports</button>
+</div>
+
+<section id="dashboard" class="section active">
+<div class="toolbar"><h2>Business Overview</h2><input id="dashMonth" type="month" style="max-width:180px" onchange="renderAll()"></div>
+<div class="grid">
+<div class="card kpi"><div class="label">Total Sales</div><div class="value" id="kSales">₹0</div></div>
+<div class="card kpi"><div class="label">Raw Material Purchase</div><div class="value" id="kPurchase">₹0</div></div>
+<div class="card kpi"><div class="label">Other Expenses</div><div class="value" id="kExpense">₹0</div></div>
+<div class="card kpi"><div class="label">Net Profit</div><div class="value green" id="kProfit">₹0</div></div>
+</div>
+<div class="grid" style="margin-top:14px">
+<div class="card kpi"><div class="label">Profit Margin</div><div class="value" id="kMargin">0%</div></div>
+<div class="card kpi"><div class="label">Sales Growth vs Previous Month</div><div class="value" id="kGrowth">0%</div></div>
+<div class="card kpi"><div class="label">Transactions</div><div class="value" id="kTransactions">0</div></div>
+<div class="card kpi"><div class="label">Business Status</div><div class="value" id="kStatus">—</div></div>
+</div>
+<div class="two">
+<div class="card"><h3>Monthly Sales</h3><div class="chart" id="salesChart"></div></div>
+<div class="card"><h3>Quick Summary</h3><div id="summary" class="empty">Add sales and purchases to see your business summary.</div></div>
+</div>
+</section>
+
+<section id="sales" class="section">
+<div class="card"><h2>Add Sales</h2>
+<form onsubmit="addRecord(event,'sales')">
+<div><label>Date</label><input name="date" type="date" required></div>
+<div><label>Product</label><input name="item" placeholder="Namkeen / Mixture" required></div>
+<div><label>Quantity</label><input name="qty" type="number" step="0.01" value="1" required></div>
+<div><label>Amount (₹)</label><input name="amount" type="number" step="0.01" required></div>
+<div><label>Customer (optional)</label><input name="party" placeholder="Customer name"></div>
+<div><button class="primary">+ Add Sale</button></div>
+</form></div>
+<div class="card" style="margin-top:14px"><h2>Sales History</h2><div id="salesTable"></div></div>
+</section>
+
+<section id="purchases" class="section">
+<div class="card"><h2>Add Raw Material Purchase</h2>
+<form onsubmit="addRecord(event,'purchases')">
+<div><label>Date</label><input name="date" type="date" required></div>
+<div><label>Raw Material</label><input name="item" placeholder="Besan / Oil / Peanuts" required></div>
+<div><label>Quantity</label><input name="qty" type="number" step="0.01" value="1" required></div>
+<div><label>Amount (₹)</label><input name="amount" type="number" step="0.01" required></div>
+<div><label>Supplier (optional)</label><input name="party" placeholder="Supplier name"></div>
+<div><button class="primary">+ Add Purchase</button></div>
+</form></div>
+<div class="card" style="margin-top:14px"><h2>Purchase History</h2><div id="purchaseTable"></div></div>
+</section>
+
+<section id="expenses" class="section">
+<div class="card"><h2>Add Business Expense</h2>
+<form onsubmit="addRecord(event,'expenses')">
+<div><label>Date</label><input name="date" type="date" required></div>
+<div><label>Category</label><select name="item"><option>Electricity</option><option>Transport</option><option>Salary</option><option>Rent</option><option>Packaging</option><option>Repair</option><option>Other</option></select></div>
+<div><label>Description</label><input name="party" placeholder="Details"></div>
+<div><label>Amount (₹)</label><input name="amount" type="number" step="0.01" required></div>
+<div><button class="primary">+ Add Expense</button></div>
+</form></div>
+<div class="card" style="margin-top:14px"><h2>Expense History</h2><div id="expenseTable"></div></div>
+</section>
+
+<section id="reports" class="section">
+<div class="card"><div class="toolbar"><h2>Monthly Profit & Loss</h2><input id="reportMonth" type="month" style="max-width:180px" onchange="renderReports()"></div><div id="reportBox"></div></div>
+<div class="card" style="margin-top:14px"><h2>Data Backup</h2><button class="primary" onclick="exportData()">Download Backup</button> <button onclick="clearData()" class="danger">Delete All Data</button><p class="note">Your entries are stored in this browser using local storage. Download a backup before changing phones or browsers.</p></div>
+</section>
+</div>
+
+<script>
+const KEY='maa_tarini_business_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"sales":[],"purchases":[],"expenses":[]}');
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=new Date().toISOString().slice(0,10);
+document.querySelectorAll('input[type=date]').forEach(x=>x.value=today);
+const thisMonth=new Date().toISOString().slice(0,7);
+document.getElementById('dashMonth').value=thisMonth;
+document.getElementById('reportMonth').value=thisMonth;
+
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function showTab(id,btn){document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');renderAll()}
+function addRecord(e,type){e.preventDefault();const f=new FormData(e.target);db[type].push({id:Date.now(),date:f.get('date'),item:f.get('item'),qty:Number(f.get('qty')||0),amount:Number(f.get('amount')||0),party:f.get('party')||''});e.target.reset();if(type!=='expenses')e.target.querySelector('[name=qty]').value=1;e.target.querySelector('[name=date]').value=today;save()}
+function removeRecord(type,id){db[type]=db[type].filter(x=>x.id!==id);save()}
+function monthSum(type,month){return db[type].filter(x=>x.date.startsWith(month)).reduce((s,x)=>s+x.amount,0)}
+function prevMonth(m){let [y,mo]=m.split('-').map(Number);mo--;if(mo===0){y--;mo=12}return y+'-'+String(mo).padStart(2,'0')}
+function renderTable(type,id){const rows=[...db[type]].sort((a,b)=>b.date.localeCompare(a.date));const el=document.getElementById(id);if(!rows.length){el.innerHTML='<div class="empty">No entries yet.</div>';return}el.innerHTML='<div style="overflow:auto"><table><thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Amount</th><th>Party/Details</th><th></th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${r.date}</td><td>${esc(r.item)}</td><td>${r.qty||'-'}</td><td>${money(r.amount)}</td><td>${esc(r.party)}</td><td><button class="danger" onclick="removeRecord('${type}',${r.id})">Delete</button></td></tr>`).join('')+'</tbody></table></div>'}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function renderDashboard(){const m=document.getElementById('dashMonth').value||thisMonth;const s=monthSum('sales',m),p=monthSum('purchases',m),e=monthSum('expenses',m),profit=s-p-e,pm=s?profit/s*100:0;const ps=monthSum('sales',prevMonth(m)),growth=ps?(s-ps)/ps*100:0;
+document.getElementById('kSales').textContent=money(s);document.getElementById('kPurchase').textContent=money(p);document.getElementById('kExpense').textContent=money(e);document.getElementById('kProfit').textContent=money(profit);document.getElementById('kProfit').className='value '+(profit>=0?'green':'red');document.getElementById('kMargin').textContent=pm.toFixed(1)+'%';document.getElementById('kGrowth').textContent=(growth>=0?'+':'')+growth.toFixed(1)+'%';document.getElementById('kGrowth').className='value '+(growth>=0?'green':'red');document.getElementById('kTransactions').textContent=db.sales.filter(x=>x.date.startsWith(m)).length+db.purchases.filter(x=>x.date.startsWith(m)).length+db.expenses.filter(x=>x.date.startsWith(m)).length;document.getElementById('kStatus').textContent=profit>0?'Profitable':profit<0?'Loss':'Break-even';
+const summary=profit>=0?`Sales of <b>${money(s)}</b> generated estimated net profit of <b class="green">${money(profit)}</b>. Profit margin is <b>${pm.toFixed(1)}%</b>.`:`Sales were <b>${money(s)}</b> while total costs were <b>${money(p+e)}</b>. Current estimated loss is <b class="red">${money(-profit)}</b>.`;
+document.getElementById('summary').innerHTML=summary;
+let months=[];let d=new Date();for(let i=5;i>=0;i--){let z=new Date(d.getFullYear(),d.getMonth()-i,1);months.push(z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0'))}let vals=months.map(x=>monthSum('sales',x));let max=Math.max(...vals,1);document.getElementById('salesChart').innerHTML=months.map((x,i)=>`<div class="barwrap"><div class="barvalue">${money(vals[i])}</div><div class="bar" style="height:${Math.max(3,vals[i]/max*82)}%"></div><div class="barlabel">${x.slice(5)}/${x.slice(2,4)}</div></div>`).join('')}
+function renderReports(){const m=document.getElementById('reportMonth').value||thisMonth;const s=monthSum('sales',m),p=monthSum('purchases',m),e=monthSum('expenses',m),profit=s-p-e;const prev=prevMonth(m),ps=monthSum('sales',prev),pp=monthSum('purchases',prev),pe=monthSum('expenses',prev),prevProfit=ps-pp-pe;document.getElementById('reportBox').innerHTML=`<table><tr><th>Metric</th><th>Selected Month</th><th>Previous Month</th><th>Change</th></tr><tr><td>Sales</td><td>${money(s)}</td><td>${money(ps)}</td><td>${money(s-ps)}</td></tr><tr><td>Raw Material</td><td>${money(p)}</td><td>${money(pp)}</td><td>${money(p-pp)}</td></tr><tr><td>Other Expenses</td><td>${money(e)}</td><td>${money(pe)}</td><td>${money(e-pe)}</td></tr><tr><td><b>Net Profit</b></td><td><b class="${profit>=0?'green':'red'}">${money(profit)}</b></td><td>${money(prevProfit)}</td><td>${money(profit-prevProfit)}</td></tr></table><p class="note">Formula used: Net Profit = Sales − Raw Material Purchases − Other Expenses. For accurate accounting, inventory/closing stock and GST/tax adjustments may need to be included.</p>`}
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='maa-tarini-business-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function clearData(){if(confirm('Delete all sales, purchases and expenses? This cannot be undone.')){db={sales:[],purchases:[],expenses:[]};save()}}
+function renderAll(){renderDashboard();renderReports();renderTable('sales','salesTable');renderTable('purchases','purchaseTable');renderTable('expenses','expenseTable')}
+renderAll();
+</script>
+</body></html>
